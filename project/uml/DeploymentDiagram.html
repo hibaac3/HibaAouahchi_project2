@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Deployment Diagram — Darija Translator</title>
+<style>
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;margin:0;padding:24px;}
+  h2{text-align:center;color:#1a73e8;margin-bottom:30px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:20px;max-width:960px;margin:0 auto;}
+  .node{border-radius:12px;padding:16px;position:relative;}
+  .node-server{background:#e3f2fd;border:2px solid #1a73e8;grid-column:1/3;}
+  .node-cloud {background:#e8f5e9;border:2px solid #388e3c;}
+  .node-dev   {background:#fff3e0;border:2px solid #f57c00;}
+  .node-browser{background:#f3e5f5;border:2px solid #7b1fa2;}
+  .node-mobile{background:#e0f2f1;border:2px solid #00897b;}
+  .node-title{font-weight:700;font-size:13px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .node-title .icon{font-size:18px;}
+  .comp{background:#fff;border:1px solid #ccc;border-radius:6px;padding:8px 12px;
+    margin-bottom:8px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .comp b{display:block;font-size:12px;color:#202124;margin-bottom:2px;}
+  .comp span{color:#5f6368;font-size:11px;}
+  .inner-row{display:flex;flex-wrap:wrap;gap:10px;}
+  .inner-row .comp{flex:1;min-width:160px;}
+  .arrow-row{display:flex;flex-direction:column;gap:6px;margin:8px 0 0;}
+  .arrow-item{display:flex;align-items:center;gap:8px;font-size:11px;color:#5f6368;}
+  .arr{font-size:16px;color:#1a73e8;}
+  .badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;
+    background:#e8f0fe;color:#1a73e8;margin-left:4px;}
+  .badge.green{background:#e8f5e9;color:#388e3c;}
+  .conn-box{max-width:960px;margin:20px auto 0;background:#fff;border:1px solid #dadce0;
+    border-radius:10px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.08);}
+  .conn-box h3{color:#1a73e8;font-size:14px;margin-bottom:12px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{background:#1a73e8;color:#fff;padding:6px 10px;text-align:left;}
+  td{padding:6px 10px;border-bottom:1px solid #f0f0f0;vertical-align:top;}
+  tr:hover td{background:#f8f9fa;}
+</style>
+</head>
+<body>
+<h2>Darija Translator — Deployment Diagram</h2>
+
+<div class="grid">
+
+  <!-- Server node (full width) -->
+  <div class="node node-server">
+    <div class="node-title"><span class="icon">🖥️</span>Application Server Node — WildFly 30 / Payara 6 (Port 8080)</div>
+    <div class="inner-row">
+      <div class="comp">
+        <b>translator-service.war</b>
+        <span>Deployed WAR artifact</span>
+      </div>
+      <div class="comp">
+        <b>TranslatorResource (JAX-RS)</b>
+        <span>@Path("/api/translate")  GET + POST</span>
+      </div>
+      <div class="comp">
+        <b>GeminiTranslationService</b>
+        <span>Calls Gemini 1.5 Flash via HTTPS</span>
+      </div>
+      <div class="comp">
+        <b>CorsFilter (@Provider)</b>
+        <span>Adds Access-Control-* headers</span>
+      </div>
+      <div class="comp">
+        <b>web.xml — Basic Auth Config</b>
+        <span>Secures /api/translate  (role: translator)</span>
+      </div>
+      <div class="comp">
+        <b>ApplicationRealm (Security)</b>
+        <span>User: translator / Pass: Darija@2025</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Cloud -->
+  <div class="node node-cloud">
+    <div class="node-title"><span class="icon">☁️</span>Google Cloud — AI Platform</div>
+    <div class="comp">
+      <b>Gemini 1.5 Flash REST API</b>
+      <span>generativelanguage.googleapis.com/v1beta<br/>POST /models/gemini-1.5-flash:generateContent</span>
+    </div>
+  </div>
+
+  <!-- Developer Machine -->
+  <div class="node node-dev">
+    <div class="node-title"><span class="icon">💻</span>Developer Machine</div>
+    <div class="comp"><b>Postman / cURL</b><span>HTTP test client — manual testing</span></div>
+    <div class="comp"><b>PHP Client (Apache + PHP 8)</b><span>Web form + cURL backend</span></div>
+    <div class="comp"><b>Python Client (CLI)</b><span>requests library, HTTPBasicAuth</span></div>
+  </div>
+
+  <!-- Browser -->
+  <div class="node node-browser">
+    <div class="node-title"><span class="icon">🌐</span>User Desktop — Chrome Browser</div>
+    <div class="comp"><b>Chrome Extension (Manifest V3)</b></div>
+    <div class="comp"><b>background.js (Service Worker)</b><span>Context menu, session storage, panel open</span></div>
+    <div class="comp"><b>sidepanel.html / sidepanel.js</b><span>Side panel UI — fetch() + Basic Auth</span></div>
+  </div>
+
+  <!-- Mobile -->
+  <div class="node node-mobile" style="grid-column:1/3">
+    <div class="node-title"><span class="icon">📱</span>Mobile Device — Android / iOS</div>
+    <div class="inner-row">
+      <div class="comp"><b>React Native App (Expo ~50)</b><span>fetch() with btoa() Basic Auth header</span></div>
+      <div class="comp"><b>expo-clipboard</b><span>Copy translation to clipboard</span></div>
+      <div class="comp"><b>expo-speech</b><span>Text-to-speech read-aloud (ar-MA)</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Connection table -->
+<div class="conn-box">
+  <h3>📡 Communication Channels</h3>
+  <table>
+    <tr><th>From</th><th>To</th><th>Protocol</th><th>Endpoint</th><th>Auth</th></tr>
+    <tr><td>Chrome Extension</td><td>WildFly REST API</td><td>HTTP/HTTPS</td><td>POST /api/translate</td><td>Basic Auth</td></tr>
+    <tr><td>PHP Client</td><td>WildFly REST API</td><td>HTTP/HTTPS</td><td>POST /api/translate</td><td>Basic Auth (cURL)</td></tr>
+    <tr><td>Python Client</td><td>WildFly REST API</td><td>HTTP/HTTPS</td><td>POST /api/translate</td><td>HTTPBasicAuth</td></tr>
+    <tr><td>React Native App</td><td>WildFly REST API</td><td>HTTP/HTTPS</td><td>POST /api/translate</td><td>Basic Auth (fetch)</td></tr>
+    <tr><td>Postman / cURL</td><td>WildFly REST API</td><td>HTTP</td><td>GET+POST /api/translate</td><td>Basic Auth</td></tr>
+    <tr><td>WildFly (GeminiService)</td><td>Google Gemini API</td><td>HTTPS</td><td>POST /v1beta/…:generateContent</td><td>API Key (query param)</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

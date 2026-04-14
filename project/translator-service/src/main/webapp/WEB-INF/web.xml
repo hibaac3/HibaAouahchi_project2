@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee
+                             https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+    <display-name>Translator REST Service</display-name>
+
+    <!--
+        =====================================================================
+        Jakarta Authentication — HTTP Basic Authentication
+        =====================================================================
+        Users and roles are defined in the application server's user store.
+
+        For WildFly / JBoss:
+          1. Add a user via:  bin/add-user.sh  (Application User, role: translator)
+          2. Default credentials used in demos: user=translator / pass=Darija@2025
+
+        For Payara / GlassFish:
+          Use the Admin Console > Security > File Realm to add the user.
+        =====================================================================
+    -->
+
+    <!-- Protect all /api/* endpoints except the health check -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Translator API</web-resource-name>
+            <url-pattern>/api/translate</url-pattern>
+            <url-pattern>/api/translate/*</url-pattern>
+            <http-method>GET</http-method>
+            <http-method>POST</http-method>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>translator</role-name>
+        </auth-constraint>
+        <!-- Enable HTTPS in production -->
+        <!-- <user-data-constraint>
+               <transport-guarantee>CONFIDENTIAL</transport-guarantee>
+             </user-data-constraint> -->
+    </security-constraint>
+
+    <!-- Allow unauthenticated access to the health check -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>Health Check</web-resource-name>
+            <url-pattern>/api/translate/health</url-pattern>
+            <http-method>GET</http-method>
+        </web-resource-collection>
+        <!-- No auth-constraint = public -->
+    </security-constraint>
+
+    <!-- Basic authentication configuration -->
+    <login-config>
+        <auth-method>BASIC</auth-method>
+        <realm-name>TranslatorRealm</realm-name>
+    </login-config>
+
+    <!-- Declare the security role -->
+    <security-role>
+        <role-name>translator</role-name>
+    </security-role>
+
+</web-app>

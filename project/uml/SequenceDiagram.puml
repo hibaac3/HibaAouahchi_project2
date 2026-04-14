@@ -1,0 +1,61 @@
+@startuml SequenceDiagram
+skinparam backgroundColor #FAFAFA
+skinparam sequence {
+    ArrowColor     #1a73e8
+    LifeLineBorderColor #1a73e8
+    ParticipantBorderColor #1a73e8
+    ParticipantBackgroundColor #E3F2FD
+}
+
+title Darija Translator — Translation Request Sequence
+
+actor      "User"           as User
+participant "Chrome\nExtension" as Ext
+participant "WildFly\n(Jakarta EE)" as Server
+participant "TranslatorResource\n(JAX-RS)" as Resource
+participant "GeminiTranslation\nService" as Service
+participant "Google Gemini\nAPI" as Gemini
+
+== Context-Menu Trigger ==
+User -> Ext : Right-click → "Translate to Darija"
+Ext -> Ext  : chrome.storage.session.set(selectedText)
+Ext -> Ext  : chrome.sidePanel.open()
+
+== Side Panel Loaded ==
+Ext -> Ext  : chrome.storage.session.get(pendingText)
+Ext -> Ext  : auto-fill sourceText textarea
+
+== HTTP Basic Auth + Translation Request ==
+User -> Ext  : clicks "Translate"
+Ext  -> Server : POST /translator-service/api/translate\nAuthorization: Basic <base64(user:pass)>\nContent-Type: application/json\n{ "text": "Hello" }
+Server -> Server : Validate Basic Auth credentials\n(ApplicationRealm)
+
+alt Authentication Failed
+    Server --> Ext : 401 Unauthorized
+    Ext    --> User : Show error "Authentication failed"
+else Authentication OK
+    Server -> Resource : dispatch request
+    Resource -> Resource : validate input (not null/blank)
+    Resource -> Service  : translate(text, "English", "Darija")
+    Service  -> Service  : buildPrompt(text, sourceLang, targetLang)
+    Service  -> Gemini   : HTTPS POST /v1beta/models/gemini-1.5-flash\n:generateContent?key=API_KEY\n{ contents: [{ parts: [{ text: prompt }] }] }
+    Gemini  --> Service  : 200 OK\n{ candidates: [{ content: { parts: [{ text: "..." }] } }] }
+    Service -> Service  : parseGeminiResponse(json)
+    Service --> Resource : translatedText
+    Resource -> Resource : build TranslationResponse\n(originalText, translatedText, langs, timestamp)
+    Resource --> Server  : 200 OK + JSON
+    Server  --> Ext      : 200 OK\n{ originalText, translatedText, ... }
+    Ext     --> User     : Display translation in side panel
+end
+
+== Optional: Read Aloud ==
+User -> Ext : clicks "🔊 Read Aloud"
+Ext  -> Ext : SpeechSynthesisUtterance(translatedText)\nlang="ar-MA"
+Ext  --> User : Audio playback
+
+== Optional: Copy ==
+User -> Ext : clicks "📋 Copy"
+Ext  -> Ext : navigator.clipboard.writeText(translatedText)
+Ext  --> User : "Copied to clipboard ✓"
+
+@enduml

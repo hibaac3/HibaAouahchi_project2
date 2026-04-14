@@ -1,0 +1,96 @@
+@startuml DeploymentDiagram
+skinparam backgroundColor #FAFAFA
+skinparam node {
+    BackgroundColor #E3F2FD
+    BorderColor     #1a73e8
+}
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor     #5f6368
+}
+skinparam database {
+    BackgroundColor #FFF9C4
+    BorderColor     #F9A825
+}
+skinparam cloud {
+    BackgroundColor #E8F5E9
+    BorderColor     #388E3C
+}
+
+title Darija Translator — Deployment Diagram
+
+' ─────────────────────────────────────────────────────────────────
+' SERVER NODE
+' ─────────────────────────────────────────────────────────────────
+node "Application Server\n(WildFly / Payara)" as AppServer {
+    component "translator-service.war" as WAR {
+        component "TranslatorResource\n(JAX-RS)" as Resource
+        component "GeminiTranslationService" as Service
+        component "CorsFilter" as CORS
+        component "web.xml\n(Basic Auth Config)" as WebXML
+    }
+    component "Security Realm\n(ApplicationRealm)" as Realm
+    note bottom of Realm
+        User: translator
+        Role: translator
+        Credentials stored in
+        application-users.properties
+    end note
+}
+
+' ─────────────────────────────────────────────────────────────────
+' CLOUD : Google Gemini API
+' ─────────────────────────────────────────────────────────────────
+cloud "Google Cloud\nAI Platform" as GoogleCloud {
+    component "Gemini 1.5 Flash\nREST API" as GeminiService
+}
+
+' ─────────────────────────────────────────────────────────────────
+' CLIENT NODE 1 : Developer Machine
+' ─────────────────────────────────────────────────────────────────
+node "Developer Machine" as DevMachine {
+    component "Postman / cURL\n(HTTP test client)" as Postman
+    component "PHP Client\n(Apache + PHP)" as PHP
+    component "Python Client\n(CLI / script)" as Python
+}
+
+' ─────────────────────────────────────────────────────────────────
+' CLIENT NODE 2 : Desktop Browser
+' ─────────────────────────────────────────────────────────────────
+node "User Desktop\n(Chrome Browser)" as Browser {
+    component "Chrome Extension\n(Manifest V3)" as Extension {
+        component "background.js\n(Service Worker)" as SW
+        component "sidepanel.html/js/css\n(Side Panel UI)" as Panel
+    }
+}
+
+' ─────────────────────────────────────────────────────────────────
+' CLIENT NODE 3 : Mobile Device
+' ─────────────────────────────────────────────────────────────────
+node "Mobile Device\n(Android / iOS)" as Mobile {
+    component "React Native App\n(Expo)" as RNApp
+}
+
+' ─────────────────────────────────────────────────────────────────
+' CONNECTIONS
+' ─────────────────────────────────────────────────────────────────
+
+' Clients → Server (HTTP Basic Auth, port 8080 / 443)
+Postman   --> Resource   : HTTP POST /api/translate\n[Basic Auth]
+PHP       --> Resource   : HTTP POST /api/translate\n[Basic Auth / cURL]
+Python    --> Resource   : HTTP POST /api/translate\n[Basic Auth / requests]
+Panel     --> Resource   : HTTP POST /api/translate\n[Basic Auth / fetch()]
+RNApp     --> Resource   : HTTP POST /api/translate\n[Basic Auth / fetch()]
+
+' Internal server communication
+Resource  --> Service    : calls translate()
+Service   --> WebXML     : security constraint check
+Realm     --> WebXML     : authenticates via
+
+' Server → Google Cloud
+Service   --> GeminiService : HTTPS POST\ngenerateContent
+
+' Extension internal
+SW        --> Panel      : chrome.storage.session\n(selected text)
+
+@enduml

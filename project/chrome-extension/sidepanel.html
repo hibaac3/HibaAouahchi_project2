@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Darija Translator</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+
+  <header>
+    <img src="icons/icon48.png" alt="logo" class="logo" />
+    <h1>Darija Translator</h1>
+  </header>
+
+  <!-- Settings: API credentials -->
+  <section id="settings-panel">
+    <details>
+      <summary>⚙️ API Settings</summary>
+      <label>Server URL
+        <input type="text" id="apiUrl"
+               value="http://localhost:8080/translator-service/api/translate"
+               placeholder="http://localhost:8080/translator-service/api/translate" />
+      </label>
+      <label>Username
+        <input type="text" id="apiUser" value="translator" />
+      </label>
+      <label>Password
+        <input type="password" id="apiPass" value="Darija@2025" />
+      </label>
+      <button id="saveSettings">Save Settings</button>
+    </details>
+  </section>
+
+  <!-- Source text -->
+  <section class="input-section">
+    <label for="sourceText">Text to translate <span class="lang-badge">English</span></label>
+    <textarea id="sourceText" rows="5"
+              placeholder="Type or paste text here…"></textarea>
+    <div class="btn-row">
+      <button id="clearBtn" class="btn-secondary">Clear</button>
+      <button id="translateBtn" class="btn-primary">Translate ➜</button>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section class="output-section">
+    <label for="resultText">Translation <span class="lang-badge darija">Darija</span></label>
+    <div id="spinner" class="spinner hidden"></div>
+    <textarea id="resultText" rows="5" readonly
+              placeholder="Translation will appear here…"></textarea>
+    <div class="btn-row">
+      <button id="copyBtn" class="btn-secondary">📋 Copy</button>
+      <button id="speakBtn" class="btn-secondary">🔊 Read Aloud</button>
+    </div>
+  </section>
+
+  <!-- Status bar -->
+  <div id="statusBar" class="status-bar"></div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Class Diagram — Darija Translator</title>
+<style>
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;margin:0;padding:20px;}
+  h2{text-align:center;color:#1a73e8;margin-bottom:30px;}
+  .diagram{display:flex;flex-direction:column;align-items:center;gap:24px;}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;align-items:flex-start;}
+  .package{border:2px dashed #1a73e8;border-radius:10px;padding:16px 14px 12px;position:relative;background:#e8f0fe22;}
+  .package-label{position:absolute;top:-13px;left:12px;background:#e8f0fe;color:#1a73e8;
+    font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;border:1px solid #1a73e8;}
+  .cls{background:#fff;border:2px solid #1a73e8;border-radius:8px;min-width:220px;
+    box-shadow:0 2px 8px rgba(26,115,232,.12);overflow:hidden;}
+  .cls-head{background:#1a73e8;color:#fff;padding:8px 12px;font-weight:700;font-size:13px;text-align:center;}
+  .cls-head.service{background:#388E3C;}
+  .cls-head.model{background:#7B1FA2;}
+  .cls-head.security{background:#c5221f;}
+  .cls-head.client{background:#00897B;}
+  .cls-head.external{background:#F57C00;}
+  .cls-body{padding:8px 12px;border-top:1px solid #dadce0;}
+  .cls-body div{font-size:12px;color:#202124;padding:2px 0;font-family:'Courier New',monospace;}
+  .cls-body div.method{color:#1558b0;}
+  .cls-body div.attr{color:#5f6368;}
+  .sep{border:none;border-top:1px solid #dadce0;margin:6px 0;}
+  .arrow-block{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#5f6368;}
+  .arrow{font-size:22px;color:#1a73e8;}
+  .note{background:#fff8e1;border:1px solid #f9a825;border-radius:6px;
+    padding:8px 12px;font-size:11px;color:#795548;max-width:260px;text-align:center;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;}
+  .dot{width:14px;height:14px;border-radius:3px;}
+</style>
+</head>
+<body>
+<h2>Darija Translator — Class Diagram</h2>
+
+<div class="diagram">
+
+  <!-- Row 1: Resource Package -->
+  <div class="row">
+    <div class="package">
+      <span class="package-label">ma.translator.resource</span>
+      <div class="row" style="gap:14px">
+        <div class="cls">
+          <div class="cls-head">TranslatorApplication</div>
+          <div class="cls-body">
+            <div class="attr">BASE_PATH: String = "/api"</div>
+            <hr class="sep"/>
+            <div class="method">extends Application</div>
+            <div class="attr">@ApplicationPath("/api")</div>
+          </div>
+        </div>
+        <div class="cls">
+          <div class="cls-head">TranslatorResource</div>
+          <div class="cls-body">
+            <div class="attr">- translationService: GeminiTranslationService</div>
+            <hr class="sep"/>
+            <div class="method">+ healthCheck(): Response</div>
+            <div class="method">+ translate(req: TranslationRequest): Response</div>
+            <div class="method">+ translateGet(text, src, tgt): Response</div>
+            <div class="method">- performTranslation(…): Response</div>
+            <div class="attr">@Path("/translate")  @RolesAllowed("translator")</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-block"><span class="arrow">⬇</span><span>uses / injects</span></div>
+
+  <!-- Row 2: Service + Security Packages -->
+  <div class="row">
+    <div class="package">
+      <span class="package-label">ma.translator.service</span>
+      <div class="cls">
+        <div class="cls-head service">GeminiTranslationService</div>
+        <div class="cls-body">
+          <div class="attr">- API_KEY: String  (from env)</div>
+          <div class="attr">- GEMINI_URL: String</div>
+          <hr class="sep"/>
+          <div class="method">+ translate(text, src, tgt): String</div>
+          <div class="method">- buildPrompt(…): String</div>
+          <div class="method">- parseGeminiResponse(json): String</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="package">
+      <span class="package-label">ma.translator.security</span>
+      <div class="cls">
+        <div class="cls-head security">CorsFilter</div>
+        <div class="cls-body">
+          <div class="attr">@Provider  implements ContainerResponseFilter</div>
+          <hr class="sep"/>
+          <div class="method">+ filter(req, res): void</div>
+          <div class="attr">Adds Access-Control-Allow-* headers</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="package">
+      <span class="package-label">ma.translator.model</span>
+      <div class="row" style="gap:14px">
+        <div class="cls">
+          <div class="cls-head model">TranslationRequest</div>
+          <div class="cls-body">
+            <div class="attr">- text: String</div>
+            <div class="attr">- sourceLang: String = "English"</div>
+            <div class="attr">- targetLang: String = "Darija"</div>
+            <hr class="sep"/>
+            <div class="method">+ getText(): String</div>
+            <div class="method">+ getSourceLang(): String</div>
+            <div class="method">+ getTargetLang(): String</div>
+          </div>
+        </div>
+        <div class="cls">
+          <div class="cls-head model">TranslationResponse</div>
+          <div class="cls-body">
+            <div class="attr">- originalText: String</div>
+            <div class="attr">- translatedText: String</div>
+            <div class="attr">- sourceLang: String</div>
+            <div class="attr">- targetLang: String</div>
+            <div class="attr">- timestamp: long</div>
+            <hr class="sep"/>
+            <div class="method">+ getOriginalText(): String</div>
+            <div class="method">+ getTranslatedText(): String</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-block"><span class="arrow">⬇</span><span>HTTP POST (HTTPS)</span></div>
+
+  <!-- Row 3: External API -->
+  <div class="row">
+    <div class="cls" style="min-width:250px">
+      <div class="cls-head external">«external» Google Gemini API</div>
+      <div class="cls-body">
+        <div class="attr">URL: generativelanguage.googleapis.com</div>
+        <div class="attr">Model: gemini-1.5-flash</div>
+        <hr class="sep"/>
+        <div class="method">+ generateContent(contents: JSON): JSON</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:2px dashed #ccc;width:80%;margin:10px 0;"></div>
+
+  <!-- Row 4: Clients -->
+  <div class="row">
+    <div class="package">
+      <span class="package-label">Clients</span>
+      <div class="row" style="gap:12px">
+        <div class="cls" style="min-width:170px">
+          <div class="cls-head client">ChromeExtension</div>
+          <div class="cls-body">
+            <div class="method">+ openSidePanel()</div>
+            <div class="method">+ translate(text)</div>
+            <div class="method">+ copyToClipboard()</div>
+            <div class="method">+ readAloud()</div>
+          </div>
+        </div>
+        <div class="cls" style="min-width:170px">
+          <div class="cls-head client">PHPClient</div>
+          <div class="cls-body">
+            <div class="method">+ callTranslatorApi(text): array</div>
+            <div class="attr">Uses: cURL + CURLAUTH_BASIC</div>
+          </div>
+        </div>
+        <div class="cls" style="min-width:170px">
+          <div class="cls-head client">PythonClient</div>
+          <div class="cls-body">
+            <div class="method">+ translate(text): dict</div>
+            <div class="method">+ health_check(): bool</div>
+            <div class="attr">Uses: requests + HTTPBasicAuth</div>
+          </div>
+        </div>
+        <div class="cls" style="min-width:170px">
+          <div class="cls-head client">ReactNativeApp</div>
+          <div class="cls-body">
+            <div class="method">+ handleTranslate()</div>
+            <div class="method">+ handleCopy()</div>
+            <div class="method">+ handleSpeak()</div>
+            <div class="attr">Uses: fetch() + btoa() Basic Auth</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="dot" style="background:#1a73e8"></div>Resource / Config</div>
+    <div class="legend-item"><div class="dot" style="background:#388E3C"></div>Service</div>
+    <div class="legend-item"><div class="dot" style="background:#7B1FA2"></div>Model</div>
+    <div class="legend-item"><div class="dot" style="background:#c5221f"></div>Security</div>
+    <div class="legend-item"><div class="dot" style="background:#00897B"></div>Client</div>
+    <div class="legend-item"><div class="dot" style="background:#F57C00"></div>External</div>
+  </div>
+
+</div>
+</body>
+</html>

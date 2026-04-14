@@ -1,0 +1,155 @@
+@startuml ClassDiagram
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FAFAFA
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor     #1a73e8
+    FontColor       #202124
+    ArrowColor      #1a73e8
+}
+skinparam note {
+    BackgroundColor #FFF8E1
+    BorderColor     #F9A825
+}
+
+title Darija Translator — Class Diagram
+
+' ─────────────────────────────────────────────────────────────────
+' Jakarta EE / JAX-RS Layer
+' ─────────────────────────────────────────────────────────────────
+package "ma.translator.resource" {
+
+    class TranslatorApplication {
+        + {static} BASE_PATH : String = "/api"
+    }
+    note right of TranslatorApplication
+        @ApplicationPath("/api")
+        Extends jakarta.ws.rs.core.Application
+    end note
+
+    class TranslatorResource {
+        - translationService : GeminiTranslationService
+        + healthCheck() : Response
+        + translate(request : TranslationRequest) : Response
+        + translateGet(text : String, sourceLang : String, targetLang : String) : Response
+        - performTranslation(text : String, sourceLang : String, targetLang : String) : Response
+        - escapeJson(msg : String) : String
+    }
+    note right of TranslatorResource
+        @Path("/translate")
+        @RolesAllowed("translator")
+        GET  /api/translate?text=...
+        POST /api/translate
+        GET  /api/translate/health  (public)
+    end note
+}
+
+' ─────────────────────────────────────────────────────────────────
+' Security Layer
+' ─────────────────────────────────────────────────────────────────
+package "ma.translator.security" {
+    class CorsFilter {
+        + filter(req : ContainerRequestContext, res : ContainerResponseContext) : void
+    }
+    note right of CorsFilter
+        @Provider
+        Implements ContainerResponseFilter
+        Adds CORS headers to every response
+    end note
+}
+
+' ─────────────────────────────────────────────────────────────────
+' Service Layer
+' ─────────────────────────────────────────────────────────────────
+package "ma.translator.service" {
+    class GeminiTranslationService {
+        - {static} API_KEY  : String
+        - {static} GEMINI_URL : String
+        + translate(text : String, sourceLang : String, targetLang : String) : String
+        - buildPrompt(text : String, sourceLang : String, targetLang : String) : String
+        - parseGeminiResponse(responseBody : String) : String
+    }
+    note right of GeminiTranslationService
+        Calls gemini-1.5-flash via HTTP POST
+        API key read from GEMINI_API_KEY env var
+    end note
+}
+
+' ─────────────────────────────────────────────────────────────────
+' Model Layer
+' ─────────────────────────────────────────────────────────────────
+package "ma.translator.model" {
+    class TranslationRequest {
+        - text       : String
+        - sourceLang : String = "English"
+        - targetLang : String = "Moroccan Arabic Dialect (Darija)"
+        + getText()       : String
+        + getSourceLang() : String
+        + getTargetLang() : String
+        + setText(text : String)       : void
+        + setSourceLang(v : String)    : void
+        + setTargetLang(v : String)    : void
+    }
+
+    class TranslationResponse {
+        - originalText   : String
+        - translatedText : String
+        - sourceLang     : String
+        - targetLang     : String
+        - timestamp      : long
+        + getOriginalText()   : String
+        + getTranslatedText() : String
+        + getSourceLang()     : String
+        + getTargetLang()     : String
+        + getTimestamp()      : long
+    }
+}
+
+' ─────────────────────────────────────────────────────────────────
+' External API
+' ─────────────────────────────────────────────────────────────────
+class "Google Gemini API" as GeminiAPI << (E,#FFD700) external >> {
+    + generateContent(contents : JSON) : JSON
+}
+
+' ─────────────────────────────────────────────────────────────────
+' Clients
+' ─────────────────────────────────────────────────────────────────
+package "Clients" {
+    class ChromeExtension << (C,#4CAF50) >> {
+        + openSidePanel() : void
+        + translate(text : String) : void
+        + copyToClipboard() : void
+        + readAloud() : void
+    }
+    class PHPClient << (C,#7B1FA2) >> {
+        + callTranslatorApi(text : String) : array
+    }
+    class PythonClient << (C,#FF6F00) >> {
+        + translate(text : String) : dict
+        + health_check() : bool
+    }
+    class ReactNativeApp << (C,#00897B) >> {
+        + handleTranslate() : void
+        + handleCopy()      : void
+        + handleSpeak()     : void
+    }
+}
+
+' ─────────────────────────────────────────────────────────────────
+' Relationships
+' ─────────────────────────────────────────────────────────────────
+TranslatorApplication  "1" o-- "1" TranslatorResource    : registers >
+TranslatorResource     "1" *-- "1" GeminiTranslationService : uses >
+TranslatorResource     ..>          TranslationRequest        : consumes >
+TranslatorResource     ..>          TranslationResponse       : produces >
+GeminiTranslationService ..>        GeminiAPI                 : HTTP POST >
+
+ChromeExtension  ..> TranslatorResource : REST (Basic Auth) >
+PHPClient        ..> TranslatorResource : REST (Basic Auth) >
+PythonClient     ..> TranslatorResource : REST (Basic Auth) >
+ReactNativeApp   ..> TranslatorResource : REST (Basic Auth) >
+
+CorsFilter ..> TranslatorResource : intercepts responses >
+
+@enduml
